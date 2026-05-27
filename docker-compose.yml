@@ -1,0 +1,7 @@
+services:
+  trml-go:
+    build: .
+    ports:
+      - "2300:2300"
+    shm_size: "256mb"
+    restart: unless-stopped
