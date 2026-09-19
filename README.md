@@ -12,16 +12,23 @@ Point your TRMNL device's server URL to `http://<host>:2300`. The device registe
 
 ## CLI Flags
 
-| Flag | Default | Description |
-|---|---|---|
-| `-addr` | `:2300` | HTTP listen address |
-| `-public-url` | (empty) | Public base URL; uses Host header if unset |
-| `-refresh-rate` | `300` | Default poll interval in seconds (15-3600) |
+Flags override matching `TRML_*` environment variables.
+
+| Flag | Env | Default | Description |
+|---|---|---|---|
+| `-addr` | `TRML_ADDR` | `:2300` | HTTP listen address |
+| `-public-url` | `TRML_PUBLIC_URL` | (empty) | Public base URL; uses Host header if unset |
+| `-refresh-rate` | `TRML_REFRESH_RATE` | `300` | Default poll interval in seconds (15-3600) |
+| `-screenshot-url` | `TRML_SCREENSHOT_URL` | (empty) | URL to capture periodically; empty disables the ticker |
+| `-screenshot-every` | `TRML_SCREENSHOT_EVERY` | `60s` | Capture interval (minimum 15s) |
+| `-screenshot-mac` | `TRML_SCREENSHOT_MAC` | (empty) | Target device MAC; empty uses the first registered device |
 
 ## Docker
 
+`restart: unless-stopped`. Set `TRML_SCREENSHOT_URL` at BarkVisor `GET /display/home`.
+
 ```bash
-docker compose up --build
+TRML_SCREENSHOT_URL=http://host.docker.internal:7777/display/home docker compose up --build
 ```
 
 Image: `ghcr.io/<user>/trml-go:latest` — published automatically on push to main. Supports `linux/amd64` and `linux/arm64`.

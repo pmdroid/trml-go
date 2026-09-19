@@ -18,11 +18,16 @@ import (
 	"github.com/pmdroid/trml-go/internal/screenshot"
 )
 
+type screenshotClient interface {
+	ScreenshotURL(url string, headers map[string]string) ([]byte, error)
+}
+
 type Server struct {
 	mu             sync.Mutex
 	devices        map[string]*device.Device
 	publicURL      string
 	defaultRefresh int
+	screenshot     screenshotClient
 }
 
 func New(publicURL string, defaultRefresh int) *Server {
@@ -30,6 +35,7 @@ func New(publicURL string, defaultRefresh int) *Server {
 		devices:        map[string]*device.Device{},
 		publicURL:      strings.TrimRight(publicURL, "/"),
 		defaultRefresh: defaultRefresh,
+		screenshot:     screenshot.Global,
 	}
 }
 
@@ -275,30 +281,59 @@ func (s *Server) handleAPIScreenshot(w http.ResponseWriter, r *http.Request) {
 			forwardHeaders[k] = vv[0]
 		}
 	}
-	pngBytes, err := screenshot.Global.ScreenshotURL(req.URL, forwardHeaders)
-	if err != nil {
+	if err := s.pushScreenshot(mac, req.URL, forwardHeaders); err != nil {
 		log.Printf("screenshot %s: %v", req.URL, err)
-		http.Error(w, "screenshot: "+err.Error(), http.StatusBadGateway)
+		code := http.StatusBadGateway
+		if strings.HasPrefix(err.Error(), "normalize:") {
+			code = http.StatusInternalServerError
+		}
+		http.Error(w, err.Error(), code)
 		return
+	}
+	s.mu.Lock()
+	d := s.devices[mac]
+	n := len(d.CustomImageBMP)
+	st := device.StatusFromDevice(d)
+	s.mu.Unlock()
+	WriteJSON(w, http.StatusOK, map[string]any{
+		"ok":          true,
+		"bytes":       n,
+		"preview_url": "/api/devices/" + mac + "/preview.png?t=" + fmt.Sprint(st.CustomImageAt.Unix()),
+		"device":      st,
+	})
+}
+
+func (s *Server) PushScreenshot(mac, url string) error {
+	return s.pushScreenshot(mac, url, nil)
+}
+
+func (s *Server) pushScreenshot(mac, url string, headers map[string]string) error {
+	mac = device.NormMAC(mac)
+	if mac == "" {
+		return fmt.Errorf("missing mac")
+	}
+	if url == "" {
+		return fmt.Errorf("url required")
+	}
+	client := s.screenshot
+	if client == nil {
+		client = screenshot.Global
+	}
+	pngBytes, err := client.ScreenshotURL(url, headers)
+	if err != nil {
+		return fmt.Errorf("screenshot: %w", err)
 	}
 	bmpBytes, previewPNG, err := render.NormalizeToBMP(pngBytes)
 	if err != nil {
-		http.Error(w, "normalize: "+err.Error(), http.StatusInternalServerError)
-		return
+		return fmt.Errorf("normalize: %w", err)
 	}
 	s.mu.Lock()
 	d := s.Device(mac)
 	d.CustomImageBMP = bmpBytes
 	d.CustomImagePNG = previewPNG
 	d.CustomImageAt = time.Now()
-	st := device.StatusFromDevice(d)
 	s.mu.Unlock()
-	WriteJSON(w, http.StatusOK, map[string]any{
-		"ok":          true,
-		"bytes":       len(bmpBytes),
-		"preview_url": "/api/devices/" + mac + "/preview.png?t=" + fmt.Sprint(st.CustomImageAt.Unix()),
-		"device":      st,
-	})
+	return nil
 }
 
 func headerForwarded(k string) bool {
