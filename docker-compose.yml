@@ -1,7 +1,17 @@
 services:
   trml-go:
     build: .
+    image: ghcr.io/pmdroid/trml-go:latest
     ports:
       - "2300:2300"
     shm_size: "256mb"
     restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      TRML_ADDR: ":2300"
+      TRML_PUBLIC_URL: ${TRML_PUBLIC_URL:-}
+      TRML_REFRESH_RATE: ${TRML_REFRESH_RATE:-300}
+      TRML_SCREENSHOT_URL: ${TRML_SCREENSHOT_URL:-http://host.docker.internal:7777/display/home}
+      TRML_SCREENSHOT_EVERY: ${TRML_SCREENSHOT_EVERY:-60s}
+      TRML_SCREENSHOT_MAC: ${TRML_SCREENSHOT_MAC:-}
