@@ -22,9 +22,7 @@ type Client struct {
 
 var Global = &Client{}
 
-func (c *Client) init() {
-	c.mu.Lock()
-	defer c.mu.Unlock()
+func (c *Client) initLocked() {
 	if c.ctx != nil || c.initErr != nil {
 		return
 	}
@@ -55,7 +53,9 @@ func (c *Client) init() {
 }
 
 func (c *Client) ScreenshotURL(url string, headers map[string]string) ([]byte, error) {
-	c.init()
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.initLocked()
 	if c.initErr != nil {
 		return nil, c.initErr
 	}
