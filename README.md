@@ -17,6 +17,9 @@ Point your TRMNL device's server URL to `http://<host>:2300`. The device registe
 | `-addr` | `:2300` | HTTP listen address |
 | `-public-url` | (empty) | Public base URL; uses Host header if unset |
 | `-refresh-rate` | `300` | Default poll interval in seconds (15-3600) |
+| `-screenshot-url` | (empty) | URL to capture periodically; empty disables the ticker |
+| `-screenshot-every` | `60s` | Capture interval (minimum 15s) |
+| `-screenshot-mac` | (empty) | Target device MAC; empty uses the first registered device |
 
 ## Docker
 
