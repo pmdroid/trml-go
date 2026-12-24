@@ -2,7 +2,7 @@ module github.com/pmdroid/trml-go
 
 go 1.26
 
-require golang.org/x/image v0.20.0
+require golang.org/x/image v0.41.0
 
 require (
 	github.com/chromedp/cdproto v0.0.0-20260427013145-5737772c319b
